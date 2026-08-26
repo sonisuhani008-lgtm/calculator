@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1B1D24;
+    --panel:#22252E;
+    --key:#2C2F3A;
+    --key-hover:#363A47;
+    --op:#FFB84D;
+    --op-active:#FFA02E;
+    --equals:#4C7CF3;
+    --text:#F0F1F4;
+    --text-mute:#7A7E8C;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:var(--bg); font-family:'JetBrains Mono', monospace;
+    padding:20px;
+  }
+  .calc{
+    width:340px; background:var(--panel); border-radius:24px;
+    padding:22px; box-shadow:0 30px 60px -20px rgba(0,0,0,0.5);
+  }
+  .display{
+    padding:26px 18px 18px; text-align:right; min-height:110px;
+    display:flex; flex-direction:column; justify-content:flex-end; gap:6px;
+  }
+  .history{
+    color:var(--text-mute); font-size:0.95rem; min-height:1.2em;
+    overflow-x:auto; white-space:nowrap;
+  }
+  .current{
+    color:var(--text); font-family:'Space Grotesk', sans-serif; font-weight:700;
+    font-size:2.4rem; overflow-x:auto; white-space:nowrap;
+  }
+  .keys{
+    display:grid; grid-template-columns:repeat(4, 1fr);
+    gap:10px; margin-top:14px;
+  }
+  button{
+    border:none; border-radius:14px; padding:20px 0;
+    font-family:'JetBrains Mono', monospace; font-size:1.1rem; font-weight:500;
+    background:var(--key); color:var(--text); cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  button:hover{background:var(--key-hover);}
+  button:active{transform:scale(0.94);}
+  .op{background:transparent; color:var(--op); border:1.5px solid var(--op);}
+  .op:hover{background:rgba(255,184,77,0.12);}
+  .op.active{background:var(--op); color:#1B1D24;}
+  .fn{color:#FF6B6B;}
+  .span2{grid-column:span 2;}
+  .equals{
+    background:var(--equals); color:#fff; font-weight:700;
+  }
+  .equals:hover{background:#3E6BE0;}
+</style>
+</head>
+<body>
+
+<div class="calc">
+  <div class="display">
+    <div class="history" id="history">&nbsp;</div>
+    <div class="current" id="current">0</div>
+  </div>
+  <div class="keys">
+    <button class="fn" data-action="clear">AC</button>
+    <button class="fn" data-action="negate">+/-</button>
+    <button class="fn" data-action="percent">%</button>
+    <button class="op" data-op="÷">÷</button>
+
+    <button data-num="7">7</button>
+    <button data-num="8">8</button>
+    <button data-num="9">9</button>
+    <button class="op" data-op="×">×</button>
+
+    <button data-num="4">4</button>
+    <button data-num="5">5</button>
+    <button data-num="6">6</button>
+    <button class="op" data-op="−">−</button>
+
+    <button data-num="1">1</button>
+    <button data-num="2">2</button>
+    <button data-num="3">3</button>
+    <button class="op" data-op="+">+</button>
+
+    <button class="span2" data-num="0">0</button>
+    <button data-action="decimal">.</button>
+    <button class="equals" data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+  const currentEl = document.getElementById('current');
+  const historyEl = document.getElementById('history');
+
+  let current = '0';
+  let previous = null;
+  let operator = null;
+  let justEvaluated = false;
+
+  function updateDisplay(){
+    currentEl.textContent = current;
+    historyEl.textContent = previous !== null ? `${previous} ${operator}` : '\u00A0';
+    document.querySelectorAll('.op').forEach(b=>{
+      b.classList.toggle('active', b.dataset.op === operator);
+    });
+  }
+
+  function inputNumber(n){
+    if(justEvaluated){ current = '0'; previous = null; operator = null; justEvaluated = false; }
+    if(current === '0' && n !== '.') current = n;
+    else if(n === '.' && current.includes('.')) return;
+    else current += n;
+    updateDisplay();
+  }
+
+  function chooseOperator(op){
+    if(operator && previous !== null && !justEvaluated){
+      compute();
+    }
+    previous = current;
+    operator = op;
+    current = '0';
+    justEvaluated = false;
+    updateDisplay();
+  }
+
+  function compute(){
+    if(operator === null || previous === null) return;
+    const a = parseFloat(previous);
+    const b = parseFloat(current);
+    let result;
+    switch(operator){
+      case '+': result = a + b; break;
+      case '−': result = a - b; break;
+      case '×': result = a * b; break;
+      case '÷': result = b === 0 ? 'Error' : a / b; break;
+      default: return;
+    }
+    current = result === 'Error' ? 'Error' : String(parseFloat(result.toFixed(10)));
+    previous = null;
+    operator = null;
+    justEvaluated = true;
+    updateDisplay();
+  }
+
+  document.querySelectorAll('[data-num]').forEach(btn=>{
+    btn.addEventListener('click', ()=>inputNumber(btn.dataset.num));
+  });
+
+  document.querySelectorAll('[data-op]').forEach(btn=>{
+    btn.addEventListener('click', ()=>chooseOperator(btn.dataset.op));
+  });
+
+  document.querySelector('[data-action="equals"]').addEventListener('click', compute);
+
+  document.querySelector('[data-action="clear"]').addEventListener('click', ()=>{
+    current = '0'; previous = null; operator = null; justEvaluated = false;
+    updateDisplay();
+  });
+
+  document.querySelector('[data-action="negate"]').addEventListener('click', ()=>{
+    if(current === '0' || current === 'Error') return;
+    current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    updateDisplay();
+  });
+
+  document.querySelector('[data-action="percent"]').addEventListener('click', ()=>{
+    current = String(parseFloat(current) / 100);
+    updateDisplay();
+  });
+
+  document.querySelector('[data-action="decimal"]').addEventListener('click', ()=>inputNumber('.'));
+
+  
+  window.addEventListener('keydown', (e)=>{
+    if(e.key >= '0' && e.key <= '9') inputNumber(e.key);
+    else if(e.key === '.') inputNumber('.');
+    else if(e.key === '+') chooseOperator('+');
+    else if(e.key === '-') chooseOperator('−');
+    else if(e.key === '*') chooseOperator('×');
+    else if(e.key === '/') { e.preventDefault(); chooseOperator('÷'); }
+    else if(e.key === 'Enter' || e.key === '=') compute();
+    else if(e.key === 'Escape') document.querySelector('[data-action="clear"]').click();
+    else if(e.key === 'Backspace'){
+      current = current.length > 1 ? current.slice(0,-1) : '0';
+      updateDisplay();
+    }
+  });
+
+  updateDisplay();
+</script>
+
+</body>
+</html>
